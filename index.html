@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lente Trimestral - As Estações da Terra Média</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-pergaminho: #0d0a07;
+      --card-bg: rgba(23, 16, 11, 0.95);
+      --borda-dourada: #c5a059;
+      --borda-glow: rgba(197, 160, 89, 0.35);
+      --texto-primario: #e8d8c8;
+      --texto-dourado: #f0c987;
+      --verde-elfico: #81b29a;
+      --vermelho-pausa: #e07a5f;
+      --azul-infra: #a8dadc;
+      --rosa-danca: #e07a5f;
+      --fonte-titulo: 'Cinzel Decorative', serif;
+      --fonte-sub: 'Cinzel', serif;
+      --fonte-corpo: 'Quicksand', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-pergaminho);
+      color: var(--texto-primario);
+      font-family: var(--fonte-corpo);
+      margin: 0;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .card-principal {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--card-bg);
+      border: 2px solid var(--borda-dourada);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 0 18px var(--borda-glow);
+      backdrop-filter: blur(8px);
+      position: relative;
+    }
+
+    h2 {
+      font-family: var(--fonte-titulo);
+      color: var(--texto-dourado);
+      font-size: 1.25rem;
+      text-align: center;
+      margin-top: 0;
+      border-bottom: 1px solid var(--borda-dourada);
+      padding-bottom: 8px;
+    }
+
+    .topo-info {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(197, 160, 89, 0.3);
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    /* PAINEL TÁTICO DE INFRAESTRUTURA */
+    .secao-infra {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(197, 160, 89, 0.3);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .secao-infra-titulo {
+      font-family: var(--fonte-sub);
+      color: var(--verde-elfico);
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .grid-infra {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 650px) {
+      .grid-infra { grid-template-columns: 1fr; }
+    }
+
+    textarea, input[type="text"], select {
+      width: 100%;
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(197, 160, 89, 0.3);
+      color: var(--texto-primario);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: var(--fonte-corpo);
+      font-size: 0.8rem;
+      box-sizing: border-box;
+    }
+
+    /* NAVEGAÇÃO DE TRIMESTRE */
+    .bar-nav-trimestre {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      background: rgba(197, 160, 89, 0.08);
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(197, 160, 89, 0.2);
+    }
+
+    .btn-nav {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--borda-dourada);
+      color: var(--texto-dourado);
+      border-radius: 4px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-family: var(--fonte-sub);
+      font-size: 0.75rem;
+    }
+
+    /* COLUNAS DOS 3 MESES */
+    .grid-trimestre {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 800px) {
+      .grid-trimestre { grid-template-columns: 1fr; }
+    }
+
+    .coluna-mes {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(197, 160, 89, 0.25);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      max-height: 650px;
+    }
+
+    .coluna-mes-header {
+      font-family: var(--fonte-sub);
+      color: var(--texto-dourado);
+      font-size: 0.9rem;
+      font-weight: bold;
+      text-align: center;
+      border-bottom: 1px solid rgba(197, 160, 89, 0.3);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .lista-dias-mes {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(197, 160, 89, 0.4) transparent;
+    }
+
+    /* LINHA DO DIA NA COLUNA (DROPZONE) */
+    .linha-dia-container {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(197, 160, 89, 0.15);
+      border-radius: 4px;
+      padding: 6px;
+      min-height: 38px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .linha-dia-container.drag-over {
+      background: rgba(197, 160, 89, 0.2);
+      border-color: var(--texto-dourado);
+    }
+
+    .linha-dia-container.hoje {
+      border-color: var(--verde-elfico);
+      background: rgba(129, 178, 154, 0.08);
+    }
+
+    .linha-dia-head {
+      font-size: 0.7rem;
+      font-weight: bold;
+      color: var(--texto-dourado);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      pointer-events: none;
+    }
+
+    .btn-add-mini {
+      background: rgba(197, 160, 89, 0.2);
+      border: 1px solid var(--borda-dourada);
+      color: var(--texto-dourado);
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 0.65rem;
+      padding: 0 4px;
+      pointer-events: auto;
+    }
+
+    .postit-card {
+      background: rgba(23, 16, 11, 0.9);
+      border-left: 3px solid var(--borda-dourada);
+      border-top: 1px solid rgba(197, 160, 89, 0.2);
+      border-right: 1px solid rgba(197, 160, 89, 0.2);
+      border-bottom: 1px solid rgba(197, 160, 89, 0.2);
+      color: var(--texto-primario);
+      padding: 4px 6px;
+      border-radius: 3px;
+      font-size: 0.68rem;
+      cursor: grab;
+      margin-top: 3px;
+      user-select: none;
+    }
+
+    .postit-card:active { cursor: grabbing; }
+
+    .postit-card.dragging {
+      opacity: 0.4;
+    }
+
+    .postit-card.concluido {
+      opacity: 0.5;
+      text-decoration: line-through;
+    }
+
+    .btn-salvar {
+      width: 100%;
+      background: linear-gradient(135deg, #c5a059, #81b29a);
+      border: none;
+      color: #0d0a07;
+      font-family: var(--fonte-sub);
+      font-weight: bold;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+
+    /* MODAL DO CARD COMPLETO */
+    .modal-overlay {
+      display: none;
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.88);
+      backdrop-filter: blur(6px);
+      border-radius: 12px;
+      z-index: 100;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 15px 0;
+      overflow-y: auto;
+    }
+
+    .modal-box {
+      background: var(--card-bg);
+      border: 2px solid var(--borda-dourada);
+      border-radius: 8px;
+      padding: 18px;
+      width: 92%;
+      max-width: 520px;
+      box-shadow: 0 0 25px rgba(0,0,0,0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-sizing: border-box;
+      margin-bottom: 20px;
+    }
+
+    .modal-titulo {
+      font-family: var(--fonte-sub);
+      color: var(--texto-dourado);
+      font-size: 0.92rem;
+      font-weight: bold;
+      border-bottom: 1px solid rgba(197, 160, 89, 0.3);
+      padding-bottom: 6px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group label {
+      font-size: 0.72rem;
+      color: var(--texto-dourado);
+      font-family: var(--fonte-sub);
+      font-weight: bold;
+    }
+
+    .grid-form-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .secao-card-bloco {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(197, 160, 89, 0.2);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .subtitulo-card {
+      font-family: var(--fonte-sub);
+      font-size: 0.75rem;
+      color: var(--verde-elfico);
+      font-weight: bold;
+      border-bottom: 1px solid rgba(197, 160, 89, 0.15);
+      padding-bottom: 3px;
+    }
+
+    .bar-acoes-copia {
+      display: flex;
+      gap: 6px;
+      background: rgba(197, 160, 89, 0.1);
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px dashed rgba(197, 160, 89, 0.3);
+      flex-wrap: wrap;
+    }
+
+    .modal-botoes {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      border-top: 1px solid rgba(197, 160, 89, 0.2);
+      padding-top: 10px;
+    }
+
+    .btn-modal {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--borda-dourada);
+      color: var(--texto-primario);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      font-family: var(--fonte-sub);
+    }
+
+    .btn-modal-salvar {
+      background: linear-gradient(135deg, #c5a059, #81b29a);
+      color: #0d0a07;
+      font-weight: bold;
+      border: none;
+    }
+
+    .btn-modal-del {
+      background: transparent;
+      border: 1px solid #e07a5f;
+      color: #e07a5f;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card-principal">
+    <h2>🌳 Lente Trimestral — As Estações da Terra Média</h2>
+
+    <div class="topo-info">
+      <div><i class="fa-solid fa-mountain-sun"></i> <strong>Horizonte Estratégico de 3 Meses</strong></div>
+      <div style="color: var(--verde-elfico);" id="hora-rio">--:--:--</div>
+    </div>
+
+    <!-- PAINEL DE INFRAESTRUTURA DA CASA E DA LOJA -->
+    <div class="secao-infra">
+      <div class="secao-infra-titulo"><i class="fa-solid fa-compass-drafting"></i> 🛠️ Alinhamento de Infraestrutura do Trimestre</div>
+      <div class="grid-infra">
+        <div>
+          <label style="font-size:0.72rem; color:var(--texto-dourado); font-weight:bold;">🏠 Infraestrutura da Casa & Pets</label>
+          <textarea id="infra-casa" rows="2" placeholder="Frentes prioritárias, manutenções ou melhorias da casa no trimestre..."></textarea>
+        </div>
+        <div>
+          <label style="font-size:0.72rem; color:var(--texto-dourado); font-weight:bold;">🏪 Infraestrutura da Loja & Auto Peças</label>
+          <textarea id="infra-loja" rows="2" placeholder="Sistemas, estoques ou processos prioritários da loja no trimestre..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVEGAÇÃO DE TRIMESTRE -->
+    <div class="bar-nav-trimestre">
+      <button class="btn-nav" onclick="mudarTrimestre(-1)">◀ Trimestre Anterior</button>
+      <span style="font-family:var(--fonte-sub); font-weight:bold; color:var(--texto-dourado);" id="label-trimestre">Q1 / 2026</span>
+      <button class="btn-nav" onclick="mudarTrimestre(1)">Próximo Trimestre ▶</button>
+    </div>
+
+    <!-- GRID DAS COLUNAS DE CADA MÊS (DIA 1 AO ÚLTIMO DIA) -->
+    <div class="grid-trimestre" id="container-trimestre">
+      <!-- Renderizado dinamicamente via JS -->
+    </div>
+
+    <button class="btn-salvar" onclick="salvarTrimestre()">🌿 Sincronizar Lente Trimestral</button>
+
+    <!-- MODAL DO CARD COMPLETO -->
+    <div class="modal-overlay" id="modal-card">
+      <div class="modal-box">
+        <div class="modal-titulo" id="modal-card-titulo">🎴 CARD DO EVENTO / COMPROMISSO</div>
+
+        <div class="bar-acoes-copia" id="box-acoes-duplicar" style="display:none;">
+          <button class="btn-modal" onclick="duplicarCardMesmoDia()">📋 Duplicar Neste Dia</button>
+          <button class="btn-modal" onclick="copiarParaOutraData()">👯 Copiar p/ Outra Data</button>
+        </div>
+
+        <div class="form-group">
+          <label>🎯 Título / Nome do Evento / Missão</label>
+          <input type="text" id="card-titulo-input" placeholder="Ex: Manutenção, Viagem, Evento..." />
+        </div>
+
+        <div class="grid-form-2">
+          <div class="form-group">
+            <label>📅 Data Específica</label>
+            <input type="date" id="card-data-input" />
+          </div>
+          <div class="form-group">
+            <label>Pilar / Categoria</label>
+            <select id="card-pilar-input">
+              <option value="pessoal">👤 Pessoal / Aniversários</option>
+              <option value="casa">🏠 Casa & Pets</option>
+              <option value="loja">🏪 Loja & Auto</option>
+              <option value="estudos">📚 Estudos & ENEM</option>
+              <option value="danca">💃 Dança / Saúde</option>
+              <option value="infra">🛠️ Manutenção / Infra</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-form-2">
+          <div class="form-group">
+            <label>Frequência / Recorrência</label>
+            <select id="card-freq-input">
+              <option value="Único">Único 📌</option>
+              <option value="Semanal">Semanal 🔄</option>
+              <option value="Quinzenal">Quinzenal 🔄</option>
+              <option value="Mensal">Mensal 📅</option>
+              <option value="Anual">Anual 🎂</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Período / Bloco</label>
+            <select id="card-periodo-input">
+              <option value="Dia Todo">Dia Todo ☀️</option>
+              <option value="Manhã">Manhã 🌅</option>
+              <option value="Tarde">Tarde ☀️</option>
+              <option value="Noite">Noite 🌙</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 🔄 CASCA DO CICLO DO CARD -->
+        <div class="secao-card-bloco">
+          <div class="subtitulo-card">🔄 CASCA DO CICLO (As 3 Fases)</div>
+          
+          <div class="form-group">
+            <label>🌅 1. Antes (Preparação & Alinhamento)</label>
+            <textarea id="card-fase-antes" rows="2" placeholder="Ações preparatórias..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>🌸 2. Vivência (Execução Regulada & Tração)</label>
+            <textarea id="card-fase-vivencia" rows="2" placeholder="Foco de execução..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>🌙 3. Integração (Recolhimento & Fechamento)</label>
+            <textarea id="card-fase-integracao" rows="2" placeholder="Descompressão..."></textarea>
+          </div>
+        </div>
+
+        <!-- 📜 HISTÓRICO & ESTADO -->
+        <div class="secao-card-bloco">
+          <div class="subtitulo-card">📜 Histórico & Estado</div>
+          
+          <div class="grid-form-2">
+            <div class="form-group">
+              <label>📜 Histórico</label>
+              <input type="text" id="card-historico" placeholder="Registros" />
+            </div>
+            <div class="form-group">
+              <label>📍 Agora</label>
+              <input type="text" id="card-agora" placeholder="Estado ativo" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 🛡️ PROTEÇÕES -->
+        <div class="secao-card-bloco">
+          <div class="subtitulo-card" style="color: var(--rosa-danca);">🛡️ Proteções & Balizas</div>
+          
+          <div class="grid-form-2">
+            <div class="form-group">
+              <label>Proteções de Hoje</label>
+              <input type="text" id="card-protecoes" placeholder="Limites" />
+            </div>
+            <div class="form-group">
+              <label>🚪 Próxima Transição</label>
+              <input type="text" id="card-transicao" placeholder="Transição" />
+            </div>
+          </div>
+
+          <div class="grid-form-2">
+            <div class="form-group">
+              <label>⏱️ Linha de Saída</label>
+              <input type="text" id="card-linha-saida" placeholder="Limite max" />
+            </div>
+            <div class="form-group">
+              <label>🚨 ALARME (Saída)</label>
+              <input type="text" id="card-alarme" placeholder="Alarme" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Demandas Essenciais</label>
+            <textarea id="card-demandas" rows="2" placeholder="Demandas essenciais..."></textarea>
+          </div>
+        </div>
+
+        <!-- 🎒 CHECKLIST -->
+        <div class="secao-card-bloco">
+          <div class="subtitulo-card" style="color: var(--azul-infra);">🎒 Checklist de Saída & Proteção Sensorial</div>
+          <textarea id="card-checklist" rows="3" placeholder="- [ ] Óculos/Fones..."></textarea>
+        </div>
+
+        <div class="modal-botoes">
+          <button class="btn-modal btn-modal-del" id="btn-excluir-card" onclick="excluirCardAtual()">🗑️ Excluir Card</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-modal" onclick="fecharModalCard()">Cancelar</button>
+            <button class="btn-modal btn-modal-salvar" onclick="salvarCardAtual()">💾 Salvar Card Completo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyD19AiSaJosyhNL8iz4J-D1mHgbu-MOKm4",
+      authDomain: "planejamentos-83b23.firebaseapp.com",
+      projectId: "planejamentos-83b23",
+      storageBucket: "planejamentos-83b23.firebasestorage.app",
+      messagingSenderId: "651538842400",
+      appId: "1:651538842400:web:5d0b45e7df8f2ac1f0cd45",
+      measurementId: "G-GK5XJ7FZN1"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const hojeDataObj = new Date();
+    const docIdHojeKey = formatDateKey(hojeDataObj);
+
+    let anoAtual = hojeDataObj.getFullYear();
+    let trimestreAtual = Math.floor(hojeDataObj.getMonth() / 3) + 1; // 1, 2, 3 ou 4
+
+    let cardsUniversais = [];
+    let cardEmEdicao = null;
+    let cardSendoArrastadoId = null;
+
+    function formatDateKey(d) {
+      const dia = d.getDate().toString().padStart(2, '0');
+      const mes = (d.getMonth() + 1).toString().padStart(2, '0');
+      return `${d.getFullYear()}-${mes}-${dia}`;
+    }
+
+    function getHoraRioStr() {
+      return new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' (' + new Date().toLocaleDateString('pt-BR') + ')';
+    }
+
+    // 1. ESCUTA O INFRA DO TRIMESTRE
+    function escutarInfraTrimestre() {
+      const docTrimestreKey = `${anoAtual}-Q${trimestreAtual}`;
+      document.getElementById('label-trimestre').innerText = `Q${trimestreAtual} / ${anoAtual}`;
+
+      db.collection("ritmo_trimestral").doc(docTrimestreKey).onSnapshot(doc => {
+        if (doc.exists) {
+          const d = doc.data();
+          document.getElementById('infra-casa').value = d.infraCasa || '';
+          document.getElementById('infra-loja').value = d.infraLoja || '';
+          document.getElementById('hora-rio').innerText = d.atualizadoEmTexto || getHoraRioStr();
+        } else {
+          document.getElementById('infra-casa').value = '';
+          document.getElementById('infra-loja').value = '';
+          document.getElementById('hora-rio').innerText = getHoraRioStr();
+        }
+      });
+    }
+
+    // 2. ESCUTA A COLEÇÃO CENTRAL DE CARDS UNIVERSAIS
+    db.collection("agenda_cards").onSnapshot(snapshot => {
+      cardsUniversais = [];
+      snapshot.forEach(doc => {
+        cardsUniversais.push({ id: doc.id, ...doc.data() });
+      });
+      renderizarGridTrimestre();
+    });
+
+    function mudarTrimestre(delta) {
+      trimestreAtual += delta;
+      if (trimestreAtual > 4) {
+        trimestreAtual = 1;
+        anoAtual++;
+      } else if (trimestreAtual < 1) {
+        trimestreAtual = 4;
+        anoAtual--;
+      }
+      escutarInfraTrimestre();
+      renderizarGridTrimestre();
+    }
+
+    // RENDERIZA OS 3 MESES EM COLUNAS DO DIA 1 AO ÚLTIMO (COM DRAG & DROP)
+    function renderizarGridTrimestre() {
+      const container = document.getElementById('container-trimestre');
+      let html = '';
+
+      const mesInicioIdx = (trimestreAtual - 1) * 3; // 0, 3, 6 ou 9
+
+      const nomesMeses = [
+        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+      ];
+
+      for (let m = 0; m < 3; m++) {
+        const mesIdx = mesInicioIdx + m;
+        const nomeMes = nomesMeses[mesIdx];
+        const qtdDias = new Date(anoAtual, mesIdx + 1, 0).getDate();
+
+        let htmlDias = '';
+
+        for (let dia = 1; dia <= qtdDias; dia++) {
+          const dataObjDia = new Date(anoAtual, mesIdx, dia);
+          const dataKey = formatDateKey(dataObjDia);
+          const isHoje = dataKey === docIdHojeKey;
+
+          const diaSemanaStr = dataObjDia.toLocaleDateString('pt-BR', { weekday: 'short' }).toUpperCase();
+          const diaFmt = dia.toString().padStart(2, '0');
+
+          const cardsDoDia = cardsUniversais.filter(c => c.data === dataKey);
+          let htmlCards = '';
+
+          cardsDoDia.forEach(card => {
+            let pilarCor = 'var(--borda-dourada)';
+            if (card.pilar === 'casa') pilarCor = 'var(--verde-elfico)';
+            if (card.pilar === 'danca') pilarCor = 'var(--rosa-danca)';
+            if (card.pilar === 'infra') pilarCor = 'var(--azul-infra)';
+
+            htmlCards += `
+              <div class="postit-card ${card.concluido ? 'concluido' : ''}" 
+                   style="border-left-color:${pilarCor};" 
+                   draggable="true" 
+                   ondragstart="iniciarArrasto(event, '${card.id}')"
+                   ondragend="finalizarArrasto(event)"
+                   ondblclick="event.stopPropagation(); abrirModalCard('${card.id}')">
+                <strong>${card.titulo}</strong>
+              </div>
+            `;
+          });
+
+          htmlDias += `
+            <div class="linha-dia-container ${isHoje ? 'hoje' : ''}" 
+                 data-datakey="${dataKey}"
+                 ondragover="permitirSoltar(event)"
+                 ondragleave="sairSoltar(event)"
+                 ondrop="soltarCard(event, '${dataKey}')"
+                 ondblclick="abrirModalNovoCard('${dataKey}')">
+              <div class="linha-dia-head">
+                <span>${diaFmt} (${diaSemanaStr}) ${isHoje ? '⭐️ HOJE' : ''}</span>
+                <button class="btn-add-mini" onclick="event.stopPropagation(); abrirModalNovoCard('${dataKey}')">+</button>
+              </div>
+              ${htmlCards}
+            </div>
+          `;
+        }
+
+        html += `
+          <div class="coluna-mes">
+            <div class="coluna-mes-header">
+              <span>📅 ${nomeMes} / ${anoAtual}</span>
+            </div>
+            <div class="lista-dias-mes">
+              ${htmlDias}
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    // --- FUNÇÕES DE DRAG & DROP ---
+    function iniciarArrasto(e, cardId) {
+      cardSendoArrastadoId = cardId;
+      e.target.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', cardId);
+      e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function finalizarArrasto(e) {
+      e.target.classList.remove('dragging');
+      cardSendoArrastadoId = null;
+    }
+
+    function permitirSoltar(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const containerDia = e.currentTarget;
+      if (!containerDia.classList.contains('drag-over')) {
+        containerDia.classList.add('drag-over');
+      }
+    }
+
+    function sairSoltar(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+
+    async function soltarCard(e, novaDataKey) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+
+      const cardId = e.dataTransfer.getData('text/plain') || cardSendoArrastadoId;
+      if (!cardId || !novaDataKey) return;
+
+      const card = cardsUniversais.find(c => c.id === cardId);
+      if (card && card.data !== novaDataKey) {
+        // Atualiza a data no Firestore central
+        await db.collection("agenda_cards").doc(cardId).update({
+          data: novaDataKey,
+          atualizadoEm: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    }
+
+    // MODAL DE CARDS
+    function abrirModalNovoCard(dataKey) {
+      cardEmEdicao = null;
+      document.getElementById('modal-card-titulo').innerText = '🎴 NOVO CARD DO EVENTO';
+      document.getElementById('box-acoes-duplicar').style.display = 'none';
+
+      document.getElementById('card-titulo-input').value = '';
+      document.getElementById('card-data-input').value = dataKey;
+      document.getElementById('card-pilar-input').value = 'pessoal';
+      document.getElementById('card-freq-input').value = 'Único';
+      document.getElementById('card-periodo-input').value = 'Dia Todo';
+      
+      document.getElementById('card-fase-antes').value = '';
+      document.getElementById('card-fase-vivencia').value = '';
+      document.getElementById('card-fase-integracao').value = '';
+      document.getElementById('card-historico').value = '';
+      document.getElementById('card-agora').value = '';
+      document.getElementById('card-protecoes').value = '';
+      document.getElementById('card-transicao').value = '';
+      document.getElementById('card-linha-saida').value = '';
+      document.getElementById('card-alarme').value = '';
+      document.getElementById('card-demandas').value = '';
+      document.getElementById('card-checklist').value = '';
+
+      document.getElementById('btn-excluir-card').style.display = 'none';
+      document.getElementById('modal-card').style.display = 'flex';
+    }
+
+    function abrirModalCard(cardId) {
+      const card = cardsUniversais.find(c => c.id === cardId);
+      if (!card) return;
+      cardEmEdicao = card;
+      document.getElementById('modal-card-titulo').innerText = '✏️ EDITAR CARD DO EVENTO';
+      document.getElementById('box-acoes-duplicar').style.display = 'flex';
+
+      document.getElementById('card-titulo-input').value = card.titulo || '';
+      document.getElementById('card-data-input').value = card.data || docIdHojeKey;
+      document.getElementById('card-pilar-input').value = card.pilar || 'pessoal';
+      document.getElementById('card-freq-input').value = card.frequencia || 'Único';
+      document.getElementById('card-periodo-input').value = card.periodo || 'Dia Todo';
+
+      document.getElementById('card-fase-antes').value = card.faseAntes || '';
+      document.getElementById('card-fase-vivencia').value = card.faseVivencia || '';
+      document.getElementById('card-fase-integracao').value = card.faseIntegracao || '';
+      document.getElementById('card-historico').value = card.historico || '';
+      document.getElementById('card-agora').value = card.agora || '';
+      document.getElementById('card-protecoes').value = card.protecoes || '';
+      document.getElementById('card-transicao').value = card.transicao || '';
+      document.getElementById('card-linha-saida').value = card.linhaSaida || '';
+      document.getElementById('card-alarme').value = card.alarme || '';
+      document.getElementById('card-demandas').value = card.demandas || '';
+      document.getElementById('card-checklist').value = card.checklist || '';
+
+      document.getElementById('btn-excluir-card').style.display = 'block';
+      document.getElementById('modal-card').style.display = 'flex';
+    }
+
+    function fecharModalCard() {
+      document.getElementById('modal-card').style.display = 'none';
+      cardEmEdicao = null;
+    }
+
+    function extrairObjetoFormulario() {
+      return {
+        titulo: document.getElementById('card-titulo-input').value.trim(),
+        data: document.getElementById('card-data-input').value,
+        pilar: document.getElementById('card-pilar-input').value,
+        frequencia: document.getElementById('card-freq-input').value,
+        periodo: document.getElementById('card-periodo-input').value,
+        faseAntes: document.getElementById('card-fase-antes').value.trim(),
+        faseVivencia: document.getElementById('card-fase-vivencia').value.trim(),
+        faseIntegracao: document.getElementById('card-fase-integracao').value.trim(),
+        historico: document.getElementById('card-historico').value.trim(),
+        agora: document.getElementById('card-agora').value.trim(),
+        protecoes: document.getElementById('card-protecoes').value.trim(),
+        transicao: document.getElementById('card-transicao').value.trim(),
+        linhaSaida: document.getElementById('card-linha-saida').value.trim(),
+        alarme: document.getElementById('card-alarme').value.trim(),
+        demandas: document.getElementById('card-demandas').value.trim(),
+        checklist: document.getElementById('card-checklist').value.trim(),
+        concluido: cardEmEdicao ? (cardEmEdicao.concluido || false) : false,
+        atualizadoEm: firebase.firestore.FieldValue.serverTimestamp()
+      };
+    }
+
+    async function salvarCardAtual() {
+      const cardObj = extrairObjetoFormulario();
+      if (!cardObj.titulo || !cardObj.data) return alert("Título e Data são obrigatórios.");
+
+      if (cardEmEdicao) {
+        await db.collection("agenda_cards").doc(cardEmEdicao.id).set(cardObj, { merge: true });
+      } else {
+        await db.collection("agenda_cards").add(cardObj);
+      }
+
+      fecharModalCard();
+    }
+
+    async function duplicarCardMesmoDia() {
+      const cardObj = extrairObjetoFormulario();
+      cardObj.titulo = `${cardObj.titulo} (Cópia)`;
+      delete cardObj.id;
+      await db.collection("agenda_cards").add(cardObj);
+      fecharModalCard();
+    }
+
+    async function copiarParaOutraData() {
+      const novaData = prompt("Digite a nova data para copiar o Card (YYYY-MM-DD):", document.getElementById('card-data-input').value);
+      if (!novaData) return;
+
+      const cardObj = extrairObjetoFormulario();
+      cardObj.data = novaData;
+      delete cardObj.id;
+
+      await db.collection("agenda_cards").add(cardObj);
+      fecharModalCard();
+    }
+
+    async function excluirCardAtual() {
+      if (cardEmEdicao) {
+        await db.collection("agenda_cards").doc(cardEmEdicao.id).delete();
+        fecharModalCard();
+      }
+    }
+
+    async function salvarTrimestre() {
+      const docTrimestreKey = `${anoAtual}-Q${trimestreAtual}`;
+      const horaStr = getHoraRioStr();
+      document.getElementById('hora-rio').innerText = horaStr;
+
+      await db.collection("ritmo_trimestral").doc(docTrimestreKey).set({
+        trimestreKey: docTrimestreKey,
+        infraCasa: document.getElementById('infra-casa').value.trim(),
+        infraLoja: document.getElementById('infra-loja').value.trim(),
+        atualizadoEmTexto: horaStr,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      alert("🌳 Lente Trimestral Sincronizada com Sucesso!");
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      escutarInfraTrimestre();
+    });
+  </script>
+</body>
+</html>
