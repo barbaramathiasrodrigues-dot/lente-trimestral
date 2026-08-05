@@ -113,7 +113,7 @@
       box-sizing: border-box;
     }
 
-    /* NAVEGAÇÃO DE TRIMESTRE */
+    /* NAVEGAÇÃO DE TRIMESTRE RO LANTE */
     .bar-nav-trimestre {
       display: flex;
       justify-content: space-between;
@@ -390,7 +390,7 @@
     <h2>🌳 Lente Trimestral — As Estações da Terra Média</h2>
 
     <div class="topo-info">
-      <div><i class="fa-solid fa-mountain-sun"></i> <strong>Horizonte Estratégico de 3 Meses</strong></div>
+      <div><i class="fa-solid fa-mountain-sun"></i> <strong>Horizonte Estratégico Futuro (Próximos 3 Meses)</strong></div>
       <div style="color: var(--verde-elfico);" id="hora-rio">--:--:--</div>
     </div>
 
@@ -409,14 +409,14 @@
       </div>
     </div>
 
-    <!-- NAVEGAÇÃO DE TRIMESTRE -->
+    <!-- NAVEGAÇÃO DE TRIMESTRE ROLANTE -->
     <div class="bar-nav-trimestre">
-      <button class="btn-nav" onclick="mudarTrimestre(-1)">◀ Trimestre Anterior</button>
-      <span style="font-family:var(--fonte-sub); font-weight:bold; color:var(--texto-dourado);" id="label-trimestre">Q1 / 2026</span>
-      <button class="btn-nav" onclick="mudarTrimestre(1)">Próximo Trimestre ▶</button>
+      <button class="btn-nav" onclick="mudarMesInicial(-1)">◀ Mês Anterior</button>
+      <span style="font-family:var(--fonte-sub); font-weight:bold; color:var(--texto-dourado);" id="label-trimestre">Carregando janela...</span>
+      <button class="btn-nav" onclick="mudarMesInicial(1)">Próximo Mês ▶</button>
     </div>
 
-    <!-- GRID DAS COLUNAS DE CADA MÊS (DIA 1 AO ÚLTIMO DIA) -->
+    <!-- GRID DAS COLUNAS DE CADA MÊS DA JANELA FOCAL (DIA 1 AO ÚLTIMO DIA) -->
     <div class="grid-trimestre" id="container-trimestre">
       <!-- Renderizado dinamicamente via JS -->
     </div>
@@ -581,8 +581,14 @@
     const hojeDataObj = new Date();
     const docIdHojeKey = formatDateKey(hojeDataObj);
 
-    let anoAtual = hojeDataObj.getFullYear();
-    let trimestreAtual = Math.floor(hojeDataObj.getMonth() / 3) + 1; // 1, 2, 3 ou 4
+    // INICIA FOCANDO NOS PRÓXIMOS 3 MESES (Mês Atual + 1 como primeiro da janela)
+    let anoInicialWindow = hojeDataObj.getFullYear();
+    let mesInicialWindowIdx = hojeDataObj.getMonth() + 1; // Ex: Agosto (7) + 1 = Setembro (8)
+
+    if (mesInicialWindowIdx > 11) {
+      mesInicialWindowIdx = 0;
+      anoInicialWindow++;
+    }
 
     let cardsUniversais = [];
     let cardEmEdicao = null;
@@ -598,10 +604,9 @@
       return new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' (' + new Date().toLocaleDateString('pt-BR') + ')';
     }
 
-    // 1. ESCUTA O INFRA DO TRIMESTRE
+    // 1. ESCUTA O INFRA DO TRIMESTRE FOCAL
     function escutarInfraTrimestre() {
-      const docTrimestreKey = `${anoAtual}-Q${trimestreAtual}`;
-      document.getElementById('label-trimestre').innerText = `Q${trimestreAtual} / ${anoAtual}`;
+      const docTrimestreKey = `${anoInicialWindow}-M${mesInicialWindowIdx + 1}`;
 
       db.collection("ritmo_trimestral").doc(docTrimestreKey).onSnapshot(doc => {
         if (doc.exists) {
@@ -626,40 +631,48 @@
       renderizarGridTrimestre();
     });
 
-    function mudarTrimestre(delta) {
-      trimestreAtual += delta;
-      if (trimestreAtual > 4) {
-        trimestreAtual = 1;
-        anoAtual++;
-      } else if (trimestreAtual < 1) {
-        trimestreAtual = 4;
-        anoAtual--;
+    function mudarMesInicial(delta) {
+      mesInicialWindowIdx += delta;
+      if (mesInicialWindowIdx > 11) {
+        mesInicialWindowIdx = 0;
+        anoInicialWindow++;
+      } else if (mesInicialWindowIdx < 0) {
+        mesInicialWindowIdx = 11;
+        anoInicialWindow--;
       }
       escutarInfraTrimestre();
       renderizarGridTrimestre();
     }
 
-    // RENDERIZA OS 3 MESES EM COLUNAS DO DIA 1 AO ÚLTIMO (COM DRAG & DROP)
+    // RENDERIZA A JANELA ROLANTE DE 3 MESES (EX: SET, OUT, NOV)
     function renderizarGridTrimestre() {
       const container = document.getElementById('container-trimestre');
       let html = '';
-
-      const mesInicioIdx = (trimestreAtual - 1) * 3; // 0, 3, 6 ou 9
 
       const nomesMeses = [
         "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
         "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
       ];
 
-      for (let m = 0; m < 3; m++) {
-        const mesIdx = mesInicioIdx + m;
-        const nomeMes = nomesMeses[mesIdx];
-        const qtdDias = new Date(anoAtual, mesIdx + 1, 0).getDate();
+      let nomesMesesJanela = [];
 
+      for (let m = 0; m < 3; m++) {
+        let curMesIdx = mesInicialWindowIdx + m;
+        let curAno = anoInicialWindow;
+
+        if (curMesIdx > 11) {
+          curMesIdx -= 12;
+          curAno++;
+        }
+
+        const nomeMes = nomesMeses[curMesIdx];
+        nomesMesesJanela.push(`${nomeMes.substring(0, 3)}/${curAno}`);
+        
+        const qtdDias = new Date(curAno, curMesIdx + 1, 0).getDate();
         let htmlDias = '';
 
         for (let dia = 1; dia <= qtdDias; dia++) {
-          const dataObjDia = new Date(anoAtual, mesIdx, dia);
+          const dataObjDia = new Date(curAno, curMesIdx, dia);
           const dataKey = formatDateKey(dataObjDia);
           const isHoje = dataKey === docIdHojeKey;
 
@@ -706,7 +719,7 @@
         html += `
           <div class="coluna-mes">
             <div class="coluna-mes-header">
-              <span>📅 ${nomeMes} / ${anoAtual}</span>
+              <span>📅 ${nomeMes} / ${curAno}</span>
             </div>
             <div class="lista-dias-mes">
               ${htmlDias}
@@ -715,6 +728,7 @@
         `;
       }
 
+      document.getElementById('label-trimestre').innerText = nomesMesesJanela.join(' ➔ ');
       container.innerHTML = html;
     }
 
@@ -753,7 +767,6 @@
 
       const card = cardsUniversais.find(c => c.id === cardId);
       if (card && card.data !== novaDataKey) {
-        // Atualiza a data no Firestore central
         await db.collection("agenda_cards").doc(cardId).update({
           data: novaDataKey,
           atualizadoEm: firebase.firestore.FieldValue.serverTimestamp()
@@ -887,7 +900,7 @@
     }
 
     async function salvarTrimestre() {
-      const docTrimestreKey = `${anoAtual}-Q${trimestreAtual}`;
+      const docTrimestreKey = `${anoInicialWindow}-M${mesInicialWindowIdx + 1}`;
       const horaStr = getHoraRioStr();
       document.getElementById('hora-rio').innerText = horaStr;
 
